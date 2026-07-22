@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sistema de Asistencia Turística basado en IA — Proyecto de Investigación</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root{
+    --navy:#1e3a44;
+    --navy-soft:#2c4f5a;
+    --gold:#b8873f;
+    --bg:#f6f7f5;
+    --card:#ffffff;
+    --line:#e2e5e1;
+    --text:#2c3437;
+    --muted:#6b7478;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI',Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+  }
+  h1,h2,h3,h4{
+    font-family:Georgia,'Times New Roman',serif;
+    color:var(--navy);
+    margin:0;
+  }
+  .layout{display:flex;min-height:100vh;}
+
+  /* SIDEBAR */
+  .sidebar{
+    width:250px;
+    flex-shrink:0;
+    background:var(--card);
+    border-right:1px solid var(--line);
+    padding:24px 0;
+    position:sticky;
+    top:0;
+    height:100vh;
+    overflow-y:auto;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:0 20px 20px 20px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:16px;
+  }
+  .brand .dot{
+    width:24px;height:24px;border-radius:50%;
+    background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;font-family:Georgia,serif;
+  }
+  .brand span{font-weight:600;font-size:14px;color:var(--navy);letter-spacing:.5px;}
+  .nav-title{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--muted);
+    padding:0 20px;
+    margin-bottom:8px;
+  }
+  .nav-list{list-style:none;margin:0 0 20px 0;padding:0;}
+  .nav-list button{
+    width:100%;
+    text-align:left;
+    background:none;
+    border:none;
+    padding:9px 20px;
+    font-size:14px;
+    color:var(--text);
+    cursor:pointer;
+    border-left:3px solid transparent;
+    font-family:inherit;
+  }
+  .nav-list button:hover{background:#f0f2ee;}
+  .nav-list button.active{
+    background:#eef2f0;
+    border-left:3px solid var(--gold);
+    color:var(--navy);
+    font-weight:600;
+  }
+  .nav-sub{list-style:none;margin:0 0 18px 0;padding:0 0 0 8px;display:none;}
+  .nav-sub.open{display:block;}
+  .nav-sub button{
+    font-size:12.5px;
+    color:var(--muted);
+    padding:6px 20px 6px 30px;
+    border-left:3px solid transparent;
+  }
+  .nav-sub button.active{
+    color:var(--gold);
+    font-weight:600;
+    border-left:3px solid var(--gold);
+    background:#f6f1e8;
+  }
+
+  /* MAIN */
+  .main{flex:1;padding:44px 60px;max-width:1100px;}
+  .page{display:none;animation:fade .3s ease;}
+  .page.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .eyebrow{
+    display:flex;align-items:center;gap:10px;
+    margin-bottom:6px;
+  }
+  .eyebrow .icon{
+    width:34px;height:34px;border-radius:9px;
+    background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:15px;
+  }
+  .eyebrow .label{
+    font-size:11px;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--gold);font-weight:700;
+  }
+  .page h1.title{font-size:30px;margin-bottom:6px;}
+  .page .subtitle{color:var(--muted);font-size:14.5px;max-width:760px;margin-bottom:28px;line-height:1.55;}
+
+  .section-block{margin-bottom:44px;}
+  .section-num{
+    display:inline-block;
+    font-family:Georgia,serif;
+    font-size:13px;
+    color:var(--gold);
+    font-weight:700;
+    margin-bottom:2px;
+  }
+  .section-block h2{font-size:22px;margin-bottom:10px;}
+  .section-block > p.lead{color:var(--muted);font-size:14.5px;line-height:1.6;max-width:800px;margin-bottom:18px;}
+
+  .card-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+    gap:16px;
+  }
+  .card-grid.cols5{grid-template-columns:repeat(5,1fr);}
+  .card-grid.cols2{grid-template-columns:repeat(2,1fr);}
+  @media(max-width:900px){.card-grid.cols5,.card-grid.cols2{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));}}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px 18px 20px 18px;
+  }
+  .card .kicker{
+    font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;margin-bottom:6px;
+  }
+  .card h3{font-size:16.5px;margin-bottom:8px;color:var(--navy-soft);}
+  .card p{font-size:13.3px;line-height:1.55;color:var(--text);margin:0 0 8px 0;}
+  .card ul{margin:6px 0 0 0;padding-left:18px;font-size:13px;color:var(--text);line-height:1.6;}
+
+  .badge-circle{
+    width:30px;height:30px;border-radius:50%;
+    background:var(--navy-soft);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12.5px;font-weight:700;margin-bottom:10px;
+  }
+  .viable-tag{
+    display:inline-flex;align-items:center;gap:5px;
+    font-size:12px;color:#2e7d52;font-weight:600;margin-top:8px;
+  }
+  .viable-tag::before{content:"●";font-size:9px;}
+
+  table.data{
+    width:100%;border-collapse:collapse;font-size:13px;
+    background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;
+  }
+  table.data th{
+    background:#eef2f0;color:var(--navy);text-align:left;
+    padding:9px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;
+  }
+  table.data td{padding:9px 12px;border-top:1px solid var(--line);color:var(--text);}
+  table.data tr:nth-child(even) td{background:#fbfbfa;}
+
+  .quote-box{
+    background:#eef2f0;border-left:4px solid var(--gold);
+    padding:16px 20px;border-radius:0 8px 8px 0;font-size:14.5px;
+    font-style:italic;color:var(--navy-soft);margin-bottom:16px;line-height:1.6;
+  }
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:900px){.two-col{grid-template-columns:1fr;}}
+
+  .cover{
+    text-align:center;padding:60px 20px;
+    background:linear-gradient(180deg,#eef2f0 0%, var(--bg) 100%);
+    border-radius:16px;border:1px solid var(--line);
+  }
+  .cover .univ{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .cover h1{font-size:26px;line-height:1.35;max-width:720px;margin:14px auto 20px auto;}
+  .cover .meta{margin-top:34px;font-size:13.5px;color:var(--text);line-height:1.9;}
+  .cover .meta b{color:var(--navy);}
+
+  .pill-nav{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap;}
+  .pill-nav button{
+    background:#eef2f0;border:1px solid var(--line);border-radius:20px;
+    padding:7px 16px;font-size:13px;cursor:pointer;color:var(--text);font-family:inherit;
+  }
+  .pill-nav button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .subpage{display:none;}
+  .subpage.active{display:block;}
+
+  .ref-item{
+    font-size:13.3px;line-height:1.6;padding:12px 0;border-bottom:1px solid var(--line);color:var(--text);
+  }
+  .ref-item:last-child{border-bottom:none;}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:#c9cec9;border-radius:4px;}
+
+  .tag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .tag-list span{
+    background:#eef2f0;color:var(--navy-soft);font-size:11px;font-weight:600;
+    padding:4px 9px;border-radius:20px;
+  }
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
+  .stat-box{
+    background:#f2f4f1;border:1px solid var(--line);border-radius:10px;
+    text-align:center;padding:14px 6px;
+  }
+  .stat-box .num{font-family:Georgia,serif;font-size:22px;color:var(--navy);font-weight:700;}
+  .stat-box .lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:2px;}
+  .dark-card{
+    background:var(--navy);color:#fff;border-radius:12px;padding:20px;
+  }
+  .dark-card h3{color:#fff;}
+  .dark-card .kicker{color:#cfe0d8;}
+  .note-box{
+    background:#faf3e6;border-left:4px solid var(--gold);
+    padding:14px 18px;border-radius:0 8px 8px 0;font-size:13px;color:#6b5a34;
+    line-height:1.6;margin-bottom:16px;
+  }
+  .incl{border-top:3px solid #2e7d52;}
+  .excl{border-top:3px solid #b3554a;}
+  .crit-tag{
+    display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;margin-bottom:8px;
+  }
+  .crit-tag.ok{color:#2e7d52;}
+  .crit-tag.no{color:#b3554a;}
+  .phase-header{
+    background:var(--navy-soft);color:#fff;border-radius:10px 10px 0 0;
+    padding:8px 16px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;
+  }
+  .phase-body{
+    border:1px solid var(--line);border-top:none;border-radius:0 0 10px 10px;
+    padding:14px 16px;background:var(--card);
+  }
+  .phase-body ul{margin:0;padding-left:18px;font-size:13px;line-height:1.65;}
+  .budget-wrap{display:grid;grid-template-columns:260px 1fr;gap:16px;margin-bottom:16px;}
+  @media(max-width:800px){.budget-wrap{grid-template-columns:1fr;}}
+  .budget-total{
+    background:var(--navy);color:#fff;border-radius:12px;padding:22px;
+    display:flex;flex-direction:column;justify-content:center;
+  }
+  .budget-total .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#cfe0d8;margin-bottom:6px;}
+  .budget-total .amt{font-family:Georgia,serif;font-size:30px;font-weight:700;}
+  .budget-total .sub{font-size:11.5px;color:#cfe0d8;margin-top:10px;line-height:1.5;}
+  .budget-pct-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .budget-pct{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+  }
+  .budget-pct .pct{font-size:11px;color:var(--gold);font-weight:700;}
+  .budget-pct .cat{font-size:13.5px;color:var(--navy);font-weight:600;margin:2px 0 4px 0;}
+  .budget-pct .amt{font-size:14px;color:var(--text);font-weight:700;}
+  .month-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+  @media(max-width:800px){.month-grid{grid-template-columns:1fr;}}
+  .month-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+  .month-card .mtag{
+    display:inline-block;background:var(--navy-soft);color:#fff;font-size:11px;font-weight:700;
+    padding:3px 10px;border-radius:6px;margin-bottom:8px;
+  }
+  .month-card ul{margin:6px 0 0 0;padding-left:18px;font-size:12.8px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="brand"><div class="dot">UH</div><span>UNHEVAL</span></div>
+    <div class="nav-title">Proyecto de Investigación</div>
+    <ul class="nav-list">
+      <li><button class="nav-btn active" data-page="portada">PORTADA</button></li>
+      <li>
+        <button class="nav-btn" data-page="cap1">CAPÍTULO I</button>
+        <ul class="nav-sub" id="sub-cap1">
+          <li><button data-page="cap1" data-sub="s11">1.1 Aspectos básicos</button></li>
+          <li><button data-page="cap1" data-sub="s12">1.2 Fundamentación</button></li>
+          <li><button data-page="cap1" data-sub="s13">1.3 Formulación del problema</button></li>
+          <li><button data-page="cap1" data-sub="s14">1.4 Objetivos</button></li>
+          <li><button data-page="cap1" data-sub="s15">1.5 Justificación e importancia</button></li>
+          <li><button data-page="cap1" data-sub="s16">1.6 Viabilidad</button></li>
+        </ul>
+      </li>
+      <li>
+        <button class="nav-btn" data-page="cap2">CAPÍTULO II</button>
+        <ul class="nav-sub" id="sub-cap2">
+          <li><button data-page="cap2" data-sub="s21">2.1 Antecedentes</button></li>
+          <li><button data-page="cap2" data-sub="s22">2.2 Bases teóricas</button></li>
+          <li><button data-page="cap2" data-sub="s23">2.3 Base conceptual</button></li>
+        </ul>
+      </li>
+      <li>
+        <button class="nav-btn" data-page="cap3">CAPÍTULO III</button>
+        <ul class="nav-sub" id="sub-cap3">
+          <li><button data-page="cap3" data-sub="s31">3.1 Hipótesis</button></li>
+          <li><button data-page="cap3" data-sub="s32">3.2 Variables</button></li>
+          <li><button data-page="cap3" data-sub="s33">3.3 Operacionalización</button></li>
+          <li><button data-page="cap3" data-sub="s34">3.4 Matriz de consistencia</button></li>
+          <li><button data-page="cap3" data-sub="s35">3.5 Fórmulas e indicadores</button></li>
+        </ul>
+      </li>
+      <li>
+        <button class="nav-btn" data-page="cap4">CAPÍTULO IV</button>
+        <ul class="nav-sub" id="sub-cap4">
+          <li><button data-page="cap4" data-sub="s41">4.1 Tipo y enfoque</button></li>
+          <li><button data-page="cap4" data-sub="s42">4.2 Diseño</button></li>
+          <li><button data-page="cap4" data-sub="s43">4.3 Población y muestra</button></li>
+          <li><button data-page="cap4" data-sub="s44">4.4 Técnicas e instrumentos</button></li>
+          <li><button data-page="cap4" data-sub="s45">4.5 Encuesta</button></li>
+        </ul>
+      </li>
+      <li>
+        <button class="nav-btn" data-page="cap5">CAPÍTULO V</button>
+        <ul class="nav-sub" id="sub-cap5">
+          <li><button data-page="cap5" data-sub="s51">5.1 Recursos humanos</button></li>
+          <li><button data-page="cap5" data-sub="s52">5.2 Recursos materiales</button></li>
+          <li><button data-page="cap5" data-sub="s53">5.3 Presupuesto</button></li>
+          <li><button data-page="cap5" data-sub="s54">5.4 Cronograma</button></li>
+        </ul>
+      </li>
+      <li><button class="nav-btn" data-page="referencias">REFERENCIAS</button></li>
+    </ul>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- PORTADA -->
+    <section class="page active" id="page-portada">
+      <div class="cover">
+        <div class="univ">Universidad Nacional Hermilio Valdizán · Huánuco – Perú</div>
+        <div class="univ" style="margin-top:-2px;">Facultad de Ingeniería Industrial, Sistemas y Mecatrónica · E.P. de Ingeniería Industrial</div>
+        <h1>Desarrollo de un Sistema de Asistencia Turística Basado en Inteligencia Artificial para la Mejora de la Experiencia del Visitante en Destinos Turísticos</h1>
+        <div class="meta">
+          <div><b>Integrantes:</b> Rivera Trujillo José Ronaldinho · Illatopa Aquino Yorvi · Rumaldo Benites Guino</div>
+          <div><b>Curso:</b> Proyecto de Investigación</div>
+          <div><b>Docente:</b> Dra. Nerida Pastrana</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPITULO I -->
+    <section class="page" id="page-cap1">
+      <div class="eyebrow"><div class="icon">I</div><div class="label">Capítulo I</div></div>
+      <h1 class="title">El Problema de Investigación</h1>
+      <p class="subtitle">Diagnóstico, formulación, objetivos, justificación y viabilidad del sistema inteligente de asistencia turística.</p>
+
+      <div class="section-block" id="s11">
+        <span class="section-num">1.1</span>
+        <h2>Aspectos Básicos del Problema de Investigación</h2>
+        <p class="lead">El turismo es una de las actividades económicas y culturales más importantes a nivel mundial, pero muchos destinos aún dependen de métodos tradicionales —folletos, paneles y guías presenciales— para informar al visitante. Los turistas actuales demandan experiencias dinámicas y personalizadas, y la Inteligencia Artificial (IA) representa una oportunidad para transformar esa experiencia mediante asistencia en tiempo real, aunque su integración en destinos turísticos todavía es limitada.</p>
+      </div>
+
+      <div class="section-block" id="s12">
+        <span class="section-num">1.2</span>
+        <h2>Fundamentación o Situación del Problema</h2>
+        <div class="card-grid cols2">
+          <div class="card">
+            <div class="kicker">Problema tecnológico</div>
+            <h3>Herramientas limitadas</h3>
+            <p>Las apps y plataformas digitales de turismo existentes presentan limitaciones en personalización de contenidos, interacción en tiempo real e inmersión del usuario.</p>
+          </div>
+          <div class="card">
+            <div class="kicker">Problema de experiencia</div>
+            <h3>Información dispersa</h3>
+            <p>Los visitantes enfrentan dificultades para obtener información precisa sobre monumentos, sitios históricos y atractivos naturales durante sus recorridos, afectando su comprensión del patrimonio.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s13">
+        <span class="section-num">1.3</span>
+        <h2>Formulación del Problema</h2>
+        <div class="quote-box">
+          Problema general: ¿De qué manera el desarrollo de un sistema inteligente de asistencia turística basado en Inteligencia Artificial influye en la mejora de la experiencia del visitante en destinos turísticos?
+        </div>
+        <h3 style="font-size:14px;color:var(--navy);margin:14px 0 8px 0;">Problemas específicos</h3>
+        <div class="card-grid">
+          <div class="card"><div class="badge-circle">PE1</div><h3>Necesidades del visitante</h3><p>¿Cuáles son las necesidades de información, accesibilidad y orientación que presentan actualmente los visitantes en sus recorridos?</p></div>
+          <div class="card"><div class="badge-circle">PE2</div><h3>Arquitectura del prototipo</h3><p>¿Cómo diseñar e implementar la arquitectura tecnológica de un prototipo basado en Procesamiento de Lenguaje Natural (PLN)?</p></div>
+          <div class="card"><div class="badge-circle">PE3</div><h3>Rendimiento técnico</h3><p>¿Cuál es el rendimiento del sistema en precisión de reconocimiento lingüístico, latencia y disponibilidad del servidor?</p></div>
+          <div class="card"><div class="badge-circle">PE4</div><h3>Usabilidad e impacto</h3><p>¿Cuál es el impacto del sistema en la usabilidad, satisfacción e intención de recomendación (NPS) de expertos y turistas?</p></div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s14">
+        <span class="section-num">1.4</span>
+        <h2>Formulación del Objetivo</h2>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="kicker">Objetivo general</div>
+          <h3 style="font-size:17px;">Desarrollar un sistema inteligente de asistencia turística basado en Inteligencia Artificial para mejorar la experiencia de los visitantes en destinos turísticos.</h3>
+        </div>
+        <h3 style="font-size:14px;color:var(--navy);margin:14px 0 8px 0;">Objetivos específicos</h3>
+        <div class="card-grid">
+          <div class="card"><div class="kicker">OE1 · Diagnóstico</div><h3>Analizar necesidades</h3><p>Analizar las necesidades de información, accesibilidad y orientación de los visitantes durante sus recorridos.</p></div>
+          <div class="card"><div class="kicker">OE2 · Diseño</div><h3>Diseñar la arquitectura</h3><p>Diseñar e implementar la arquitectura tecnológica de un prototipo basado en Procesamiento de Lenguaje Natural.</p></div>
+          <div class="card"><div class="kicker">OE3 · Validación técnica</div><h3>Validar el rendimiento</h3><p>Validar precisión de reconocimiento lingüístico, tiempos de respuesta y estabilidad del servidor.</p></div>
+          <div class="card"><div class="kicker">OE4 · Evaluación</div><h3>Evaluar el impacto</h3><p>Evaluar el impacto del sistema en usabilidad, satisfacción e intención de recomendación (NPS).</p></div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s15">
+        <span class="section-num">1.5</span>
+        <h2>Justificación e Importancia</h2>
+        <div class="card-grid cols2">
+          <div class="card">
+            <div class="kicker">01 · Justificación práctica</div>
+            <h3>Herramienta aplicable</h3>
+            <p>Desarrolla una herramienta capaz de proporcionar información turística personalizada, accesible y en tiempo real, adaptable a distintos tipos de destinos.</p>
+          </div>
+          <div class="card">
+            <div class="kicker">02 · Justificación social</div>
+            <h3>Acceso democratizado</h3>
+            <p>Contribuye a democratizar el acceso a la información turística mediante servicios inclusivos, multilingües y accesibles para todo tipo de visitante.</p>
+          </div>
+          <div class="card">
+            <div class="kicker">03 · Justificación tecnológica</div>
+            <h3>Tecnologías emergentes</h3>
+            <p>Incorpora IA, Procesamiento de Lenguaje Natural, visión artificial y computación en la nube al ámbito del turismo inteligente.</p>
+          </div>
+          <div class="card">
+            <div class="kicker">04 · Justificación metodológica</div>
+            <h3>Modelo replicable</h3>
+            <p>Proporciona un modelo metodológico de diseño, desarrollo y evaluación que sirve de referencia para futuras investigaciones en turismo inteligente.</p>
+          </div>
+        </div>
+        <h3 style="font-size:14px;color:var(--navy);margin:20px 0 8px 0;">Importancia de la investigación</h3>
+        <p class="lead">Radica en su capacidad para contribuir al turismo inteligente mediante tecnologías que mejoran la interacción entre visitantes y destinos, modernizando la gestión de información turística y fortaleciendo la competitividad de los destinos en un entorno digitalizado.</p>
+      </div>
+
+      <div class="section-block" id="s16">
+        <span class="section-num">1.6</span>
+        <h2>Viabilidad de la Investigación</h2>
+        <p class="lead">La viabilidad indica que el proyecto puede ejecutarse considerando los recursos, equipos, participantes, financiamiento y condiciones disponibles.</p>
+        <div class="card-grid cols5">
+          <div class="card"><div class="badge-circle">T</div><h3>Técnica</h3><p>Se dispone de herramientas de desarrollo de software, plataformas de IA y dispositivos inteligentes.</p><div class="viable-tag">Viable</div></div>
+          <div class="card"><div class="badge-circle">E</div><h3>Económica</h3><p>Requiere una inversión moderada, ejecutable dentro de un presupuesto accesible para un proyecto de pregrado.</p><div class="viable-tag">Viable</div></div>
+          <div class="card"><div class="badge-circle">O</div><h3>Operativa</h3><p>Interfaces intuitivas para turistas de distintas edades, niveles educativos y nacionalidades.</p><div class="viable-tag">Viable</div></div>
+          <div class="card"><div class="badge-circle">I</div><h3>Institucional</h3><p>Puede desarrollarse en coordinación con entidades académicas, turísticas y municipales.</p><div class="viable-tag">Viable</div></div>
+          <div class="card"><div class="badge-circle">L</div><h3>Legal</h3><p>Respeta normativas de protección de datos, propiedad intelectual y contenidos digitales.</p><div class="viable-tag">Viable</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPITULO II -->
+    <section class="page" id="page-cap2">
+      <div class="eyebrow"><div class="icon">II</div><div class="label">Capítulo II</div></div>
+      <h1 class="title">Marco Teórico</h1>
+      <p class="subtitle">Antecedentes, bases teóricas y definición de términos que sustentan la propuesta.</p>
+
+      <div class="section-block" id="s21">
+        <span class="section-num">2.1</span>
+        <h2>Antecedentes de la Investigación</h2>
+        <div class="card-grid">
+          <div class="card">
+            <div class="kicker">2.1.1 · Internacionales</div>
+            <h3>España, Ecuador y la región</h3>
+            <p>Estudios en museos de Madrid muestran que los visitantes valoran la IA que refuerza autonomía y comprensión. En la Comunitat Valenciana operan los chatbots turísticos inclusivos "Paula" y "Joana". En Ecuador, la RA aplicada al museo Pacocha mejoró la interacción y aceptación de la comunidad.</p>
+          </div>
+          <div class="card">
+            <div class="kicker">2.1.2 · Nacionales</div>
+            <h3>PYMEs turísticas del Perú</h3>
+            <p>Un modelo de PLN con chatbot redujo los tiempos de respuesta en 37.75% y mejoró la satisfacción del cliente en las cinco dimensiones del modelo SERVQUAL (p &lt; 0.001).</p>
+          </div>
+          <div class="card">
+            <div class="kicker">2.1.3 · Locales</div>
+            <h3>Zona Arqueológica de Kotosh, Huánuco</h3>
+            <p>Antecedente directo: una tesis local implementó Realidad Aumentada para mejorar la promoción turística de Kotosh, evidenciando la necesidad de soluciones tecnológicas que fortalezcan la difusión del patrimonio regional.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s22">
+        <span class="section-num">2.2</span>
+        <h2>Bases Teóricas</h2>
+        <p class="lead">Fundamentos conceptuales relacionados con inteligencia artificial, procesamiento de lenguaje natural, realidad aumentada y turismo inteligente.</p>
+        <div class="card-grid">
+          <div class="card"><div class="kicker">01</div><h3>Inteligencia Artificial</h3><p>Rama de la informática orientada a simular procesos cognitivos humanos: razonamiento, aprendizaje y toma de decisiones.</p></div>
+          <div class="card"><div class="kicker">02</div><h3>Sistemas Inteligentes</h3><p>Plataformas que recopilan, analizan y procesan información para generar respuestas adaptadas a distintas situaciones.</p></div>
+          <div class="card"><div class="kicker">03</div><h3>Procesamiento de Lenguaje Natural</h3><p>Disciplina de la IA que permite comprender, interpretar y generar lenguaje humano en texto o voz.</p></div>
+          <div class="card"><div class="kicker">04</div><h3>Realidad Aumentada</h3><p>Integra elementos virtuales en el entorno físico en tiempo real, enriqueciendo la percepción del usuario.</p></div>
+          <div class="card"><div class="kicker">05</div><h3>Lentes Inteligentes</h3><p>Dispositivos portátiles que proyectan información digital en el campo visual, permitiendo una experiencia manos libres.</p></div>
+          <div class="card"><div class="kicker">06</div><h3>Turismo Inteligente</h3><p>Modelo de gestión turística basado en tecnologías digitales para mejorar la experiencia del visitante.</p></div>
+          <div class="card"><div class="kicker">07</div><h3>Experiencia Turística Digital</h3><p>Percepciones, emociones e interacciones generadas por el uso de tecnologías durante la actividad turística.</p></div>
+          <div class="card"><div class="kicker">08</div><h3>Accesibilidad Turística</h3><p>Garantiza que todas las personas accedan y disfruten de los recursos turísticos sin barreras físicas, sensoriales o tecnológicas.</p></div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s23">
+        <span class="section-num">2.3</span>
+        <h2>Base Conceptual · Glosario</h2>
+        <table class="data">
+          <tr><th>Término</th><th>Definición</th></tr>
+          <tr><td>Inteligencia Artificial</td><td>Tecnología que permite a los sistemas realizar tareas que normalmente requieren inteligencia humana.</td></tr>
+          <tr><td>Sistema Inteligente</td><td>Sistema computacional capaz de analizar información y generar respuestas adaptadas mediante técnicas de IA.</td></tr>
+          <tr><td>Procesamiento de Lenguaje Natural</td><td>Tecnología que permite la comunicación entre personas y computadoras usando lenguaje natural.</td></tr>
+          <tr><td>Realidad Aumentada</td><td>Combina elementos virtuales con el entorno físico en tiempo real.</td></tr>
+          <tr><td>Lentes Inteligentes</td><td>Dispositivos que proyectan información digital en el campo visual del usuario.</td></tr>
+          <tr><td>Turismo Inteligente</td><td>Modelo turístico basado en tecnologías digitales para mejorar la experiencia del visitante.</td></tr>
+          <tr><td>Experiencia Turística Digital</td><td>Sensaciones e interacciones generadas por el uso de tecnología durante la visita.</td></tr>
+          <tr><td>Accesibilidad Turística</td><td>Condición que permite disfrutar de los servicios turísticos sin barreras.</td></tr>
+          <tr><td>Atractivo Turístico</td><td>Recurso natural, cultural, histórico o recreativo que motiva la visita de turistas.</td></tr>
+          <tr><td>Patrimonio Turístico</td><td>Bienes culturales, históricos, naturales y arquitectónicos con valor turístico.</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- CAPITULO III -->
+    <section class="page" id="page-cap3">
+      <div class="eyebrow"><div class="icon">III</div><div class="label">Capítulo III</div></div>
+      <h1 class="title">Hipótesis, Variables y Operacionalización</h1>
+      <p class="subtitle">Formulación de hipótesis, estructura de variables y su operacionalización para el diseño de instrumentos.</p>
+
+      <div class="section-block" id="s31">
+        <span class="section-num">3.1</span>
+        <h2>Hipótesis de la Investigación</h2>
+        <div class="quote-box">Hipótesis general: La implementación de un sistema inteligente de asistencia turística basado en Inteligencia Artificial mediante lentes inteligentes mejora significativamente la experiencia de los visitantes en destinos turísticos.</div>
+        <div class="card-grid">
+          <div class="card"><div class="badge-circle">H1</div><p>Mejora el acceso a información turística en tiempo real.</p>
+            <div class="tag-list"><span>precisión NLP</span><span>latencia</span><span>disponibilidad</span></div></div>
+          <div class="card"><div class="badge-circle">H2</div><p>La Realidad Aumentada incrementa la comprensión e interpretación de los atractivos turísticos.</p>
+            <div class="tag-list"><span>comprensión pre/post</span><span>tiempo en el atractivo</span></div></div>
+          <div class="card"><div class="badge-circle">H3</div><p>La personalización y asistencia inteligente incrementan el nivel de satisfacción de los visitantes.</p>
+            <div class="tag-list"><span>satisfacción Likert</span><span>funciones interactivas</span></div></div>
+          <div class="card"><div class="badge-circle">H4</div><p>El sistema mejora la experiencia turística digital de los usuarios durante su recorrido.</p>
+            <div class="tag-list"><span>SUS</span><span>NPS</span><span>inmersión</span></div></div>
+        </div>
+
+        <h3 style="font-size:14px;color:var(--navy);margin:22px 0 8px 0;">3.1.3 Hipótesis nula principal</h3>
+        <div class="card" style="border-left:4px solid #b3554a;">
+          <div class="badge-circle" style="background:#b3554a;">H0</div>
+          <h3>No existen diferencias significativas</h3>
+          <p>El uso del sistema inteligente de asistencia turística basado en IA no produce diferencias estadísticamente significativas en la experiencia del visitante en comparación con los métodos tradicionales de orientación (folletos, paneles, guía presencial).</p>
+        </div>
+        <div class="card-grid cols2" style="margin-top:12px;">
+          <div class="card">
+            <div class="kicker">Si p &lt; 0.05</div>
+            <p>Se rechaza H₀ y se concluye que el sistema de IA produce diferencias significativas en la experiencia del visitante frente a los métodos tradicionales.</p>
+          </div>
+          <div class="card">
+            <div class="kicker">Si p ≥ 0.05</div>
+            <p>No se rechaza H₀ porque no existe evidencia estadística suficiente para afirmar que hay diferencias.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s32">
+        <span class="section-num">3.2</span>
+        <h2>Variables de Investigación</h2>
+        <div class="card-grid cols2">
+          <div class="card">
+            <div class="kicker">Variable independiente</div>
+            <h3>Sistema Inteligente de Asistencia Turística</h3>
+            <ul><li>IA para asistencia turística</li><li>PLN e interacción conversacional</li><li>RA para visualización de información</li><li>Personalización de contenidos</li><li>Accesibilidad multilingüe</li><li>Información en tiempo real</li><li>Usabilidad mediante lentes inteligentes</li></ul>
+            <div class="tag-list"><span>precisión NLP</span><span>latencia (seg)</span><span>Nº idiomas</span><span>disponibilidad</span></div>
+          </div>
+          <div class="card">
+            <div class="kicker">Variable dependiente</div>
+            <h3>VD1 · Experiencia del visitante</h3>
+            <p>Satisfacción, facilidad de acceso, calidad de orientación, inmersión, comprensión del patrimonio y recomendación.</p>
+            <div class="tag-list"><span>satisfacción</span><span>SUS</span><span>NPS</span></div>
+          </div>
+          <div class="card">
+            <div class="kicker">Variable dependiente</div>
+            <h3>VD2 · Difusión del patrimonio</h3>
+            <p>Conocimiento cultural, comprensión de atractivos, valoración y conservación digital del patrimonio.</p>
+            <div class="tag-list"><span>% comprensión</span><span>valoración</span></div>
+          </div>
+          <div class="card">
+            <div class="kicker">Variable dependiente</div>
+            <h3>VD3 · Desarrollo del turismo inteligente</h3>
+            <p>Modernización de servicios, innovación tecnológica y competitividad de los destinos turísticos.</p>
+            <div class="tag-list"><span>innovación</span><span>competitividad</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s33">
+        <span class="section-num">3.3</span>
+        <h2>Matriz de Operacionalización de Variables</h2>
+        <p class="lead">La variable independiente se estructura bajo las fases del ciclo de vida del software: Arquitectura, Implementación/Desarrollo y Evaluación.</p>
+        <table class="data">
+          <tr><th>Dimensión</th><th>Indicador</th><th>Instrumento</th><th>Escala</th></tr>
+          <tr><td>Arquitectura — Funcionalidad</td><td>% de consultas respondidas correctamente</td><td>Prueba de usabilidad / log</td><td>Razón (0–100%)</td></tr>
+          <tr><td>Arquitectura — PLN</td><td>Precisión en interpretación de consultas</td><td>Prueba de NLP</td><td>Razón (% aciertos)</td></tr>
+          <tr><td>Arquitectura — Accesibilidad</td><td>N.º de idiomas / tiempo de respuesta</td><td>Pruebas de rendimiento</td><td>Razón / Intervalo</td></tr>
+          <tr><td>Implementación — Asistente</td><td>Tiempo de respuesta en tiempo real</td><td>Pruebas de rendimiento</td><td>Razón (segundos)</td></tr>
+          <tr><td>Implementación — Integración</td><td>Nivel de integración IA/NLP</td><td>Evaluación técnica</td><td>Ordinal</td></tr>
+          <tr><td>Evaluación — Satisfacción</td><td>Nivel de satisfacción general</td><td>Encuesta</td><td>Ordinal (Likert 1–5)</td></tr>
+          <tr><td>Evaluación — Impacto</td><td>% de mejora en experiencia turística</td><td>Encuesta comparativa</td><td>Razón</td></tr>
+          <tr><td>Evaluación — Intención de uso</td><td>Nivel de recomendación</td><td>Encuesta NPS</td><td>Ordinal / Razón (0–10)</td></tr>
+        </table>
+      </div>
+
+      <div class="section-block" id="s34">
+        <span class="section-num">3.4</span>
+        <h2>Matriz de Consistencia</h2>
+        <table class="data">
+          <tr><th>N.°</th><th>Problema</th><th>Objetivo</th><th>Hipótesis</th></tr>
+          <tr><td>General</td><td>¿Cómo influye el sistema de IA en la experiencia del visitante?</td><td>Desarrollar el sistema de IA para mejorar la experiencia del visitante.</td><td>El sistema mejora significativamente la experiencia del visitante.</td></tr>
+          <tr><td>E1</td><td>¿Cómo influye la falta de información personalizada en la experiencia?</td><td>Analizar las limitaciones actuales en el acceso a información turística.</td><td>La falta de información personalizada influye negativamente en la experiencia.</td></tr>
+          <tr><td>E2</td><td>¿Cómo afecta la limitada disponibilidad de guías presenciales?</td><td>Identificar necesidades de orientación, información y accesibilidad.</td><td>La limitada disponibilidad de guías reduce la comprensión cultural e histórica.</td></tr>
+          <tr><td>E3</td><td>¿Cómo dificultan las barreras de idioma la interacción del turista?</td><td>Diseñar un sistema de IA con información personalizada en tiempo real.</td><td>Las barreras de idioma limitan la interacción y el sistema con traducción las reduce.</td></tr>
+          <tr><td>E4</td><td>¿Cómo puede el sistema brindar información en tiempo real?</td><td>Implementar funciones interactivas que mejoren comunicación y accesibilidad.</td><td>Las funciones interactivas mejoran comunicación y accesibilidad del turista.</td></tr>
+        </table>
+      </div>
+
+      <div class="section-block" id="s35">
+        <span class="section-num">3.5</span>
+        <h2>Fórmulas e Indicadores Clave</h2>
+        <p class="lead">Indicadores que permitirán cuantificar el rendimiento técnico del sistema y el impacto en la experiencia del visitante.</p>
+        <div class="card-grid">
+          <div class="card"><div class="kicker">01</div><h3>Precisión del PLN</h3><p style="font-weight:600;">Consultas correctas ÷ Consultas totales × 100</p></div>
+          <div class="card"><div class="kicker">02</div><h3>Tiempo de respuesta</h3><p style="font-weight:600;">Σ tiempos de respuesta ÷ N.º de consultas</p></div>
+          <div class="card"><div class="kicker">03</div><h3>Disponibilidad del sistema</h3><p style="font-weight:600;">Horas operativas ÷ Horas totales × 100</p></div>
+          <div class="card"><div class="kicker">04</div><h3>SUS (usabilidad)</h3><p style="font-weight:600;">Σ puntajes ajustados × 2.5</p></div>
+          <div class="card"><div class="kicker">05</div><h3>NPS (recomendación)</h3><p style="font-weight:600;">% Promotores − % Detractores</p></div>
+          <div class="card"><div class="kicker">06</div><h3>Tasa de adopción</h3><p style="font-weight:600;">Usuarios que completan el uso ÷ Usuarios totales × 100</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPITULO IV -->
+    <section class="page" id="page-cap4">
+      <div class="eyebrow"><div class="icon">IV</div><div class="label">Capítulo IV</div></div>
+      <h1 class="title">Diseño Metodológico</h1>
+      <p class="subtitle">Enfoque, diseño, población, muestra y técnicas de recolección de datos.</p>
+
+      <h3 style="font-size:16px;color:var(--navy-soft);margin-bottom:10px;">¿Cómo se validará la propuesta?</h3>
+      <p class="lead">La metodología integra el diagnóstico de necesidades del visitante, el desarrollo del prototipo de IA/PLN, la validación técnica en campo y la evaluación de impacto en la experiencia turística.</p>
+      <div class="card-grid" style="margin-bottom:36px;">
+        <div class="card"><div class="kicker">Tipo</div><h3>Aplicada</h3><p>Resuelve un problema concreto del sector turístico mediante tecnología.</p></div>
+        <div class="card"><div class="kicker">Enfoque</div><h3>Cuantitativo</h3><p>Variables numéricas y escalas para validar las hipótesis.</p></div>
+        <div class="card"><div class="kicker">Diseño</div><h3>Cuasi-experimental</h3><p>Mediciones pre-test y post-test con el prototipo.</p></div>
+        <div class="card"><div class="kicker">Duración</div><h3>12 semanas</h3><p>Desarrollo, validación técnica y prueba piloto en campo.</p></div>
+      </div>
+
+      <div class="section-block">
+        <h3 style="font-size:14px;color:var(--navy);margin-bottom:8px;">Ámbito de la Investigación</h3>
+        <p class="lead">La investigación se desarrollará en la provincia y departamento de Huánuco durante el año 2026, en tres escenarios relacionados entre sí.</p>
+        <div class="card-grid">
+          <div class="card"><div class="badge-circle">01</div><h3>Zona Arqueológica de Kotosh</h3><p>Sitio turístico donde se aplicará la prueba piloto del sistema con visitantes reales.</p></div>
+          <div class="card"><div class="badge-circle">02</div><h3>Entorno de desarrollo</h3><p>Se realizará el diseño, programación e integración del asistente de IA, PLN y RA.</p></div>
+          <div class="card"><div class="badge-circle">03</div><h3>Punto de validación técnica</h3><p>Se ejecutarán las pruebas de rendimiento, estrés y disponibilidad del servidor.</p></div>
+        </div>
+        <div class="note-box" style="margin-top:14px;">Validación técnica: las consultas y respuestas del sistema serán registradas en logs del servidor para su análisis de precisión, latencia y disponibilidad.</div>
+      </div>
+
+      <div class="section-block" id="s41">
+        <span class="section-num">4.1</span>
+        <h2>Tipo, Nivel y Enfoque de Investigación</h2>
+        <div class="card-grid">
+          <div class="card"><div class="kicker">Tipo</div><h3>Investigación aplicada</h3><p>Utiliza conocimientos de IA y PLN para solucionar un problema práctico en el sector turístico. No solo describe el problema: desarrolla y evalúa una solución.</p></div>
+          <div class="card"><div class="kicker">Nivel 1</div><h3>Descriptivo</h3><p>Describe las necesidades de información, accesibilidad y orientación de los visitantes. Responde: ¿cómo es la situación actual?</p></div>
+          <div class="card"><div class="kicker">Nivel 2</div><h3>Explicativo</h3><p>Analiza cómo la variable independiente (Sistema de IA) influye en la variable dependiente (Experiencia del visitante).</p></div>
+          <div class="card"><div class="kicker">Nivel 3</div><h3>Evaluativo</h3><p>Determina si la propuesta es técnica, funcional y económicamente viable para su implementación.</p></div>
+        </div>
+        <div class="card-grid cols2" style="margin-top:14px;">
+          <div class="card">
+            <div class="kicker">Componente cuantitativo</div>
+            <h3>Datos numéricos</h3>
+            <ul><li>Precisión del PLN (%)</li><li>Tiempo de respuesta (segundos)</li><li>N.º de consultas atendidas</li><li>Nivel de satisfacción (Likert)</li></ul>
+          </div>
+          <div class="card">
+            <div class="kicker">Componente cualitativo</div>
+            <h3>Percepción y aceptación</h3>
+            <ul><li>Opinión de expertos y usuarios</li><li>Aceptación del sistema como guía virtual</li><li>Atributos valorados por el visitante</li><li>Disposición a recomendar el sistema</li></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s42">
+        <span class="section-num">4.2</span>
+        <h2>Diseño de la Investigación</h2>
+        <p class="lead">Diseño cuasi-experimental (experimental aplicado al software). Se realizarán mediciones previas y posteriores (pre-test y post-test), como el cuestionario de conocimiento cultural antes y después de usar el prototipo.</p>
+        <div class="card-grid cols2">
+          <div class="card">
+            <div class="kicker">Objetivo 1</div>
+            <h3>Descriptivo-observacional</h3>
+            <p>Diagnóstico de las necesidades de información, accesibilidad y orientación de los visitantes.</p>
+            <p style="font-weight:600;font-size:12.5px;">Unidad de análisis: turistas y expertos</p>
+          </div>
+          <div class="card">
+            <div class="kicker">Objetivo 2</div>
+            <h3>Experimental piloto</h3>
+            <p>Diseño e implementación de la arquitectura tecnológica del prototipo de IA, PLN y RA.</p>
+            <p style="font-weight:600;font-size:12.5px;">Unidad de análisis: prototipo</p>
+          </div>
+          <div class="card">
+            <div class="kicker">Objetivo 3</div>
+            <h3>Cuasi-experimental</h3>
+            <p>Validación técnica del sistema mediante pruebas de estrés, latencia y precisión lingüística.</p>
+            <p style="font-weight:600;font-size:12.5px;">Unidad de análisis: consultas y logs del servidor</p>
+          </div>
+          <div class="card">
+            <div class="kicker">Objetivo 4</div>
+            <h3>No experimental — transversal</h3>
+            <p>Evaluación del impacto del sistema en usabilidad, satisfacción y recomendación tras la prueba piloto.</p>
+            <p style="font-weight:600;font-size:12.5px;">Unidad de análisis: usuarios y expertos</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s43">
+        <span class="section-num">4.3</span>
+        <h2>Población y Muestra</h2>
+        <p class="lead">Para garantizar la validez interna de la investigación se adopta una triangulación metodológica basada en tres unidades de análisis, cada una con su propia población, técnica de muestreo y justificación.</p>
+
+        <div class="card-grid">
+          <div class="card">
+            <div class="kicker">Unidad 1 · El prototipo</div>
+            <h3>Diseño del sistema</h3>
+            <p><b>Población:</b> total de módulos interactivos, algoritmos de PLN y componentes de RA diseñados para el sistema.</p>
+            <p><b>Muestra:</b> no probabilística intencional — 100 % de los componentes core (módulo conversacional, motor de RA y base de conocimiento de Kotosh).</p>
+            <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);">
+              <div class="stat-box"><div class="num">3</div><div class="lbl">módulos core</div></div>
+              <div class="stat-box"><div class="num">100%</div><div class="lbl">cobertura</div></div>
+              <div class="stat-box"><div class="num">1</div><div class="lbl">sitio piloto</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="kicker">Unidad 2 · Mediciones técnicas</div>
+            <h3>Validación de rendimiento</h3>
+            <p><b>Población:</b> universo de interacciones y consultas en lenguaje natural enviadas al servidor durante la fase de pruebas.</p>
+            <p><b>Muestra:</b> bloque simulado de N1 = 300 consultas conversacionales + pruebas de estrés de carga, cifra estándar para estimar precisión y latencia con un margen de error controlado en sistemas conversacionales.</p>
+          </div>
+          <div class="card">
+            <div class="kicker">Unidad 3 · Expertos y usuarios</div>
+            <h3>Validación funcional y de aceptación</h3>
+            <p><b>Sub-población A (expertos):</b> Ne = 5, muestreo no probabilístico por juicio.</p>
+            <p><b>Sub-población B (usuarios finales):</b> Nu = 100 turistas, muestreo probabilístico por conveniencia en la prueba piloto en sitio.</p>
+          </div>
+        </div>
+
+        <h3 style="font-size:14px;color:var(--navy);margin:24px 0 10px 0;">Criterios de Inclusión y Exclusión</h3>
+        <div class="card-grid cols2">
+          <div class="card incl"><div class="crit-tag ok">✓ Expertos — inclusión</div><p>Ingenieros de sistemas, desarrolladores de IA/RA o especialistas en turismo, con experiencia profesional mínima de 2 años vinculada al proyecto.</p></div>
+          <div class="card excl"><div class="crit-tag no">✕ Expertos — exclusión</div><p>Personas sin experiencia relacionada con desarrollo de software, inteligencia artificial o gestión turística.</p></div>
+          <div class="card incl"><div class="crit-tag ok">✓ Turistas — inclusión</div><p>Visitantes mayores de 18 años que utilicen el sistema (lentes inteligentes o móvil) durante todo su recorrido en la Zona Arqueológica de Kotosh.</p></div>
+          <div class="card excl"><div class="crit-tag no">✕ Turistas — exclusión</div><p>Visitantes que no completen el recorrido, que no utilicen el sistema, o que presenten limitaciones que impidan responder el cuestionario.</p></div>
+        </div>
+
+        <div class="note-box" style="margin-top:16px;">
+          <b>Limitación de la muestra:</b> al tratarse de un muestreo por conveniencia (Unidad 3B), los resultados permitirán identificar tendencias de aceptación y uso del sistema, pero no podrán generalizarse con precisión estadística a la totalidad de los visitantes de la región de Huánuco.
+        </div>
+      </div>
+
+      <div class="section-block" id="s44">
+        <span class="section-num">4.4</span>
+        <h2>Técnicas e Instrumentos de Recolección de Datos</h2>
+        <table class="data">
+          <tr><th>Unidad de análisis</th><th>Dimensión a evaluar</th><th>Técnica</th><th>Instrumento</th></tr>
+          <tr><td>1. El prototipo</td><td>Arquitectura y funcionalidad</td><td>Análisis de ingeniería / lista de cotejo</td><td>Ficha de caracterización y matriz de conformidad</td></tr>
+          <tr><td>2. Mediciones técnicas</td><td>Rendimiento (latencia, estabilidad)</td><td>Pruebas de software experimentales</td><td>Logs del servidor, consola y benchmarking</td></tr>
+          <tr><td>3. Expertos y usuarios</td><td>Usabilidad y satisfacción</td><td>Encuesta y evaluación cognitiva</td><td>Cuestionario Likert, NPS y validación de expertos</td></tr>
+        </table>
+
+        <h3 style="font-size:14px;color:var(--navy);margin:22px 0 10px 0;">4.4.1 Validación y Confiabilidad</h3>
+        <div class="card-grid cols2">
+          <div class="card"><div class="badge-circle">3</div><h3>Juicio de expertos</h3><p>Participarán al menos tres especialistas relacionados con inteligencia artificial, desarrollo de software o gestión turística para validar el contenido del cuestionario.</p></div>
+          <div class="card"><div class="badge-circle">V</div><h3>V de Aiken</h3><p>Permitirá cuantificar la validez de contenido de las fichas técnicas y del cuestionario dirigido a expertos y usuarios.</p></div>
+          <div class="card"><div class="badge-circle">α</div><h3>Alfa de Cronbach</h3><p>Medirá la consistencia interna de la escala Likert aplicada en la encuesta de satisfacción y experiencia del visitante (valor aceptable ≥ 0.70).</p></div>
+          <div class="card"><div class="badge-circle">%</div><h3>Prueba piloto</h3><p>Se aplicará el cuestionario a un grupo reducido de turistas antes de la aplicación general, para ajustar redacción y tiempos de respuesta.</p></div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s45">
+        <span class="section-num">4.5</span>
+        <h2>Encuesta Realizada</h2>
+        <p class="lead">Cuestionario dirigido a visitantes/turistas para evaluar su experiencia frente al sistema de asistencia turística basado en IA y Realidad Aumentada. Escala de valoración de 1 (totalmente en desacuerdo) a 5 (totalmente de acuerdo), con un tiempo estimado de aplicación de 5 a 8 minutos.</p>
+        <div class="card-grid">
+          <div class="card"><h3>I. Datos generales</h3><p>Uso del sistema, edad, sexo, nacionalidad, nivel educativo, manejo tecnológico y conectividad.</p></div>
+          <div class="card"><h3>II. Experiencia turística</h3><p>Satisfacción, acceso a información, calidad de orientación, inmersión (RA), comprensión del patrimonio, personalización y accesibilidad.</p></div>
+          <div class="card"><h3>III. Intención de recomendación</h3><p>Escala NPS de 0 a 10 y probabilidad de recomendar el destino usando el sistema.</p></div>
+          <div class="card"><h3>IV. Comentarios y sugerencias</h3><p>Aspectos que el visitante desearía mejorar o incluir en futuras versiones del sistema.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPITULO V -->
+    <section class="page" id="page-cap5">
+      <div class="eyebrow"><div class="icon">V</div><div class="label">Capítulo V</div></div>
+      <h1 class="title">Aspectos Administrativos</h1>
+      <p class="subtitle">Recursos humanos, materiales, presupuesto y cronograma de ejecución del proyecto.</p>
+
+      <div class="section-block" id="s51">
+        <span class="section-num">5.1</span>
+        <h2>Recursos Humanos</h2>
+        <p class="lead">La ejecución requiere la participación coordinada del equipo investigador y el apoyo de especialistas relacionados con desarrollo de software, inteligencia artificial, turismo y evaluación estadística.</p>
+        <div class="card-grid cols2">
+          <div class="card"><div class="badge-circle">01</div><h3>Equipo investigador</h3><p>Responsable de la planificación, coordinación, trabajo de campo, procesamiento de información, análisis y redacción del informe.</p><p style="font-weight:600;font-size:12px;color:var(--gold);">Participación durante todo el proyecto</p></div>
+          <div class="card"><div class="badge-circle">02</div><h3>Docente asesor</h3><p>Orienta el desarrollo metodológico y científico; revisa avances y formula recomendaciones para mejorar la calidad académica.</p><p style="font-weight:600;font-size:12px;color:var(--gold);">Participación según cronograma académico</p></div>
+          <div class="card"><div class="badge-circle">03</div><h3>Especialista en IA/RA</h3><p>Brinda asesoramiento técnico sobre algoritmos de IA, procesamiento de lenguaje natural y realidad aumentada.</p><p style="font-weight:600;font-size:12px;color:var(--gold);">Fase de diseño y desarrollo</p></div>
+          <div class="card"><div class="badge-circle">04</div><h3>Personal de apoyo técnico</h3><p>Colabora en programación, implementación de RA, pruebas del sistema y mantenimiento tecnológico.</p><p style="font-weight:600;font-size:12px;color:var(--gold);">Fase de desarrollo y validación técnica</p></div>
+          <div class="card"><div class="badge-circle">05</div><h3>Expertos validadores</h3><p>Evalúan la pertinencia, claridad, coherencia y consistencia de los instrumentos de investigación (V de Aiken).</p><p style="font-weight:600;font-size:12px;color:var(--gold);">Fase de validación de instrumentos</p></div>
+          <div class="card"><div class="badge-circle">06</div><h3>Turistas participantes</h3><p>Forman parte de la muestra: prueba piloto, aplicación de cuestionarios y evaluación del sistema desarrollado.</p><p style="font-weight:600;font-size:12px;color:var(--gold);">Fase de prueba piloto en Kotosh</p></div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s52">
+        <span class="section-num">5.2</span>
+        <h2>Recursos Materiales y Equipos</h2>
+        <p class="lead">Los materiales y equipos se han organizado de acuerdo con las cuatro fases operativas de la investigación.</p>
+        <div class="card-grid cols2">
+          <div class="card" style="padding:0;overflow:hidden;">
+            <div class="phase-header">Fase 1 · Diagnóstico</div>
+            <div class="phase-body"><ul>
+              <li><b>Laptop o computadora:</b> desarrollo del software y el informe.</li>
+              <li><b>Google Forms:</b> aplicación de cuestionarios digitales.</li>
+              <li><b>Material de escritorio:</b> registro y organización de información.</li>
+            </ul></div>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden;">
+            <div class="phase-header">Fase 2 · Diseño y desarrollo</div>
+            <div class="phase-body"><ul>
+              <li><b>Software de desarrollo:</b> programación del sistema inteligente.</li>
+              <li><b>Plataformas de IA:</b> implementación del asistente virtual y PLN.</li>
+              <li><b>Herramientas de RA:</b> creación de experiencias inmersivas.</li>
+            </ul></div>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden;">
+            <div class="phase-header">Fase 3 · Prueba piloto</div>
+            <div class="phase-body"><ul>
+              <li><b>Celulares inteligentes:</b> pruebas de usuario en campo.</li>
+              <li><b>Lentes inteligentes:</b> asistencia inmersiva a los visitantes.</li>
+              <li><b>Servicio de internet:</b> conectividad en el sitio de prueba.</li>
+            </ul></div>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden;">
+            <div class="phase-header">Fase 4 · Evaluación</div>
+            <div class="phase-body"><ul>
+              <li><b>Excel y SPSS:</b> procesamiento y análisis estadístico.</li>
+              <li><b>Impresiones y fotocopias:</b> presentación de resultados.</li>
+              <li><b>Internet:</b> revisión bibliográfica y coordinación.</li>
+            </ul></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block" id="s53">
+        <span class="section-num">5.3</span>
+        <h2>Presupuesto del Proyecto</h2>
+        <p class="lead">El presupuesto estimado considera los costos de desarrollo tecnológico, aplicación de instrumentos, prueba piloto y elaboración del informe final. Monto referencial que deberá actualizarse mediante cotizaciones antes de iniciar la investigación.</p>
+
+        <div class="budget-wrap">
+          <div class="budget-total">
+            <div class="lbl">Presupuesto total</div>
+            <div class="amt">S/ 6,000.00</div>
+            <div class="sub">Financiado principalmente por los investigadores responsables, con posible apoyo institucional o académico.</div>
+          </div>
+          <div class="budget-pct-grid">
+            <div class="budget-pct"><div class="pct">11.7 %</div><div class="cat">Planificación y análisis</div><div class="amt">S/ 700.00</div></div>
+            <div class="budget-pct"><div class="pct">56.7 %</div><div class="cat">Diseño y desarrollo</div><div class="amt">S/ 3,400.00</div></div>
+            <div class="budget-pct"><div class="pct">14.7 %</div><div class="cat">Pruebas y evaluación</div><div class="amt">S/ 880.00</div></div>
+            <div class="budget-pct"><div class="pct">17.0 %</div><div class="cat">Recursos complementarios</div><div class="amt">S/ 1,020.00</div></div>
+          </div>
+        </div>
+
+        <h3 style="font-size:14px;color:var(--navy);margin:8px 0 8px 0;">Fase 1 · Planificación y análisis — S/ 700.00</h3>
+        <table class="data">
+          <tr><th>Concepto</th><th>Costo (S/.)</th></tr>
+          <tr><td>Revisión bibliográfica</td><td>150.00</td></tr>
+          <tr><td>Elaboración de instrumentos</td><td>120.00</td></tr>
+          <tr><td>Validación por expertos</td><td>180.00</td></tr>
+          <tr><td>Recolección inicial de información</td><td>250.00</td></tr>
+        </table>
+
+        <h3 style="font-size:14px;color:var(--navy);margin:18px 0 8px 0;">Fase 2 · Diseño y desarrollo del sistema — S/ 3,400.00</h3>
+        <table class="data">
+          <tr><th>Concepto</th><th>Costo (S/.)</th></tr>
+          <tr><td>Diseño de interfaces</td><td>400.00</td></tr>
+          <tr><td>Desarrollo del asistente inteligente</td><td>900.00</td></tr>
+          <tr><td>Implementación de IA</td><td>850.00</td></tr>
+          <tr><td>Desarrollo del módulo de Realidad Aumentada</td><td>750.00</td></tr>
+          <tr><td>Integración de funcionalidades</td><td>500.00</td></tr>
+        </table>
+
+        <h3 style="font-size:14px;color:var(--navy);margin:18px 0 8px 0;">Fase 3 · Pruebas y evaluación — S/ 880.00</h3>
+        <table class="data">
+          <tr><th>Concepto</th><th>Costo (S/.)</th></tr>
+          <tr><td>Pruebas piloto</td><td>250.00</td></tr>
+          <tr><td>Aplicación de encuestas</td><td>180.00</td></tr>
+          <tr><td>Procesamiento de datos</td><td>200.00</td></tr>
+          <tr><td>Corrección y optimización del sistema</td><td>250.00</td></tr>
+        </table>
+
+        <h3 style="font-size:14px;color:var(--navy);margin:18px 0 8px 0;">Fase 4 · Recursos complementarios — S/ 1,020.00</h3>
+        <table class="data">
+          <tr><th>Concepto</th><th>Costo (S/.)</th></tr>
+          <tr><td>Servicio de internet</td><td>200.00</td></tr>
+          <tr><td>Materiales de escritorio</td><td>150.00</td></tr>
+          <tr><td>Impresiones y fotocopias</td><td>120.00</td></tr>
+          <tr><td>Movilidad y visitas de campo</td><td>300.00</td></tr>
+          <tr><td>Imprevistos</td><td>250.00</td></tr>
+        </table>
+      </div>
+
+      <div class="section-block" id="s54">
+        <span class="section-num">5.4</span>
+        <h2>Cronograma de Actividades</h2>
+        <p class="lead">Ejecución estimada en ocho meses, desde la planificación hasta la sustentación de la tesis.</p>
+        <div class="month-grid" style="margin-bottom:20px;">
+          <div class="month-card"><div class="mtag">Mes 1–2</div><h3 style="font-size:15px;">Planificación y coordinación</h3><ul><li>Revisión bibliográfica</li><li>Actualización del marco teórico</li><li>Diseño y validación de instrumentos</li></ul></div>
+          <div class="month-card"><div class="mtag">Mes 2–3</div><h3 style="font-size:15px;">Diseño metodológico</h3><ul><li>Diseño de la arquitectura del sistema</li><li>Definición de indicadores técnicos</li></ul></div>
+          <div class="month-card"><div class="mtag">Mes 3–5</div><h3 style="font-size:15px;">Desarrollo del sistema</h3><ul><li>Implementación de IA y PLN</li><li>Implementación de RA</li><li>Integración de funcionalidades</li></ul></div>
+          <div class="month-card"><div class="mtag">Mes 5–6</div><h3 style="font-size:15px;">Validación y prueba piloto</h3><ul><li>Validación de instrumentos (juicio de expertos)</li><li>Aplicación de pruebas piloto en Kotosh</li><li>Recolección de datos</li></ul></div>
+          <div class="month-card"><div class="mtag">Mes 7</div><h3 style="font-size:15px;">Procesamiento y análisis</h3><ul><li>Procesamiento estadístico</li><li>Análisis de resultados</li></ul></div>
+          <div class="month-card"><div class="mtag">Mes 8</div><h3 style="font-size:15px;">Cierre del proyecto</h3><ul><li>Redacción final de la tesis</li><li>Sustentación de tesis</li></ul></div>
+        </div>
+        <table class="data">
+          <tr><th>Actividad</th><th>M1</th><th>M2</th><th>M3</th><th>M4</th><th>M5</th><th>M6</th><th>M7</th><th>M8</th></tr>
+          <tr><td>Elaboración del proyecto</td><td>X</td><td>X</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>Revisión bibliográfica</td><td>X</td><td>X</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>Diseño metodológico</td><td></td><td>X</td><td>X</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>Diseño del sistema</td><td></td><td></td><td>X</td><td>X</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>Desarrollo del sistema</td><td></td><td></td><td></td><td>X</td><td>X</td><td>X</td><td></td><td></td></tr>
+          <tr><td>Implementación de IA</td><td></td><td></td><td></td><td>X</td><td>X</td><td>X</td><td></td><td></td></tr>
+          <tr><td>Implementación de RA</td><td></td><td></td><td></td><td></td><td>X</td><td>X</td><td>X</td><td></td></tr>
+          <tr><td>Validación de instrumentos</td><td></td><td></td><td></td><td></td><td>X</td><td></td><td></td><td></td></tr>
+          <tr><td>Pruebas piloto</td><td></td><td></td><td></td><td></td><td></td><td>X</td><td>X</td><td></td></tr>
+          <tr><td>Recolección de datos</td><td></td><td></td><td></td><td></td><td></td><td>X</td><td>X</td><td></td></tr>
+          <tr><td>Procesamiento estadístico</td><td></td><td></td><td></td><td></td><td></td><td></td><td>X</td><td>X</td></tr>
+          <tr><td>Análisis de resultados</td><td></td><td></td><td></td><td></td><td></td><td></td><td>X</td><td>X</td></tr>
+          <tr><td>Redacción final de tesis</td><td></td><td></td><td></td><td></td><td></td><td></td><td>X</td><td>X</td></tr>
+          <tr><td>Sustentación de tesis</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>X</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- REFERENCIAS -->
+    <section class="page" id="page-referencias">
+      <div class="eyebrow"><div class="icon">R</div><div class="label">Fuentes</div></div>
+      <h1 class="title">Referencias</h1>
+      <p class="subtitle">Fuentes bibliográficas que respaldan los antecedentes y las bases teóricas del proyecto.</p>
+      <div class="ref-item">Calle-Lamelas, J., Thiel-Ellu, D., Pousa-Unanue, A., &amp; Herasimovich, V. (2025). <i>Inteligencia artificial en aplicaciones turísticas: transformando la visita al museo.</i> Universidad Nebrija.</div>
+      <div class="ref-item">Impacto de la Inteligencia Artificial en la Personalización de la Experiencia Turística: Una Revisión Sistemática de la Literatura (2024).</div>
+      <div class="ref-item">Chancay Santana, E. B. (2022). <i>Estrategias tecnológicas de realidad aumentada para potenciar el turismo del museo Pacocha, 2021.</i></div>
+      <div class="ref-item">Realidad aumentada en los museos: ventajas y usos (2022). Evergine.</div>
+      <div class="ref-item"><i>Modelo de Procesamiento de Lenguaje Natural (PLN) para Optimizar la Atención al Cliente en PYME's del Sector Turismo en el Perú</i> (2025).</div>
+      <div class="ref-item">Instituto Valenciano de Tecnologías Turísticas (Invat·tur). Chatbots turísticos inclusivos de Santa Pola y Vinaròs.</div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  const navButtons = document.querySelectorAll('.nav-btn');
+  const subGroups = document.querySelectorAll('.nav-sub');
+  const subButtons = document.querySelectorAll('.nav-sub button');
+  const pages = document.querySelectorAll('.page');
+
+  function showPage(pageId, subId){
+    pages.forEach(p => p.classList.toggle('active', p.id === 'page-'+pageId));
+    navButtons.forEach(b => b.classList.toggle('active', b.dataset.page === pageId && !b.closest('.nav-sub')));
+    subGroups.forEach(g => g.classList.toggle('open', g.id === 'sub-'+pageId));
+    subButtons.forEach(b => b.classList.toggle('active', b.dataset.page === pageId && b.dataset.sub === subId));
+    document.querySelector('.main').scrollTo({top:0, behavior:'smooth'});
+    if(subId){
+      const el = document.getElementById(subId);
+      if(el){ setTimeout(()=> el.scrollIntoView({behavior:'smooth', block:'start'}), 80); }
+    }
+  }
+
+  navButtons.forEach(btn=>{
+    btn.addEventListener('click', ()=> showPage(btn.dataset.page, null));
+  });
+  subButtons.forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      showPage(btn.dataset.page, btn.dataset.sub);
+    });
+  });
+</script>
+</body>
+</html>
